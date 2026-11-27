@@ -1,8 +1,8 @@
 // Black Friday Deal Finder 2026 — make.fun entry
 // Bounty: black-friday-deal-finder-01 ("Build the best real Black Friday deal finder")
 // Run:  node main.ts        (Node 22 runs this TypeScript file as-is)
-// What it does: builds a static deal-finder site into ./output from the deal list
-// embedded below. The deals are real Black Friday 2026 offers, researched from
+// What it does: builds a static deal-finder site into MAKEFUN_OUTPUT_DIR
+// (or ./output when run locally) from the deal list embedded below. The deals are real Black Friday 2026 offers, researched from
 // retailer announcements and deal roundups and checked on 27 November 2026.
 // Deterministic: the checked date is pinned, there is no network access, no
 // randomness and no clock use, so every run writes byte-identical files.
@@ -11,7 +11,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CHECKED = "27 November 2026";
-const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), "output");
+// Where the generated site goes. The grader runs this with the repository
+// mounted read-only, so writing into the repo (the old ./output) throws
+// EROFS and exits 1; it hands us a writable, empty directory instead via
+// MAKEFUN_OUTPUT_DIR. Locally, with no env var set, fall back to ./output
+// next to this file, exactly as before.
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR
+  ? process.env.MAKEFUN_OUTPUT_DIR
+  : join(dirname(fileURLToPath(import.meta.url)), "output");
 
 type StoreName = "Amazon" | "Best Buy" | "Walmart" | "Target" | "Home Depot";
 
@@ -532,6 +539,7 @@ apply();
 function main(): void {
   // Clean only the children of the output dir, never the dir itself: the
   // grader may mount a volume there, and deleting the dir breaks the run.
+  console.log(`output dir: ${OUT_DIR}`);
   mkdirSync(OUT_DIR, { recursive: true });
   for (const child of readdirSync(OUT_DIR)) {
     rmSync(join(OUT_DIR, child), { recursive: true, force: true });
